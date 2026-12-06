@@ -30,7 +30,7 @@ vakao-hub/
 ## 环境要求
 
 - Node.js >= 22.18（当前开发环境 24.22）
-- pnpm >= 10.15（packageManager 锁定 12.16.1）
+- pnpm >= 12.21.0（最低版本见 `engines.pnpm`，跟随全局版本）
 - MySQL 8（本地使用 EServer 启动，未使用 Docker）
 - 桌面启动器需要 Go 1.25+ 与 Wails v2.17+（当前已实现 macOS）
 
