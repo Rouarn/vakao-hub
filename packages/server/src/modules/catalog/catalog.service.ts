@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Request } from 'express';
 import { In, Repository } from 'typeorm';
@@ -7,6 +7,7 @@ import {
   PLATFORMS,
   type ArtifactSummary,
   type CatalogApp,
+  type CatalogReleasesResponse,
   type CatalogResponse,
 } from '@vakao/hub-shared';
 import { env } from '../../config/env.js';
@@ -93,6 +94,43 @@ export class CatalogService {
     const value = { totalApps: platformsByApp.size, totalPlatforms: platforms.size };
     this.summaryCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
     return value;
+  }
+
+  /**
+   * 详情页版本记录：最近几个公开版本。
+   * 只返回全量与已下架（历史版本会被自动下架），草稿与灰度不对外。
+   */
+  async appReleases(appKey: string, limit: number, channel: string): Promise<CatalogReleasesResponse> {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/i.test(appKey)) throw new NotFoundException('应用不存在');
+
+    const app = await this.apps.findOne({ where: { appKey } });
+    if (!app) throw new NotFoundException('应用不存在');
+
+    const rows = await this.releases.find({
+      where: {
+        appId: app.id,
+        channel,
+        status: In([RELEASE_STATUS.PUBLISHED, RELEASE_STATUS.OFFLINE]),
+      },
+      order: { versionCode: 'DESC' },
+      take: limit,
+    });
+
+    return {
+      appKey: app.appKey,
+      name: app.name,
+      releases: rows.map((release) => ({
+        id: release.id,
+        versionName: release.versionName,
+        versionCode: release.versionCode,
+        channel: release.channel as 'stable' | 'beta',
+        status: release.status as 0 | 1 | 2 | 3,
+        forceUpdate: release.forceUpdate === 1,
+        minVersionCode: release.minVersionCode,
+        updateLog: release.updateLog,
+        publishedAt: release.publishedAt,
+      })),
+    };
   }
 
   private async loadEntries(platform: string, arch: string, channel: string): Promise<CatalogEntry[]> {

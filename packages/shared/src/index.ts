@@ -107,6 +107,26 @@ export interface CatalogResponse {
   apps: CatalogApp[];
 }
 
+/** 详情页版本记录：只含说明，不含产物（产物仍从 catalog 取） */
+export interface CatalogReleaseSummary {
+  id: number;
+  versionName: string;
+  versionCode: number;
+  channel: Channel;
+  status: ReleaseStatus;
+  forceUpdate: boolean;
+  minVersionCode: number;
+  updateLog: string | null;
+  publishedAt: number | null;
+}
+
+/** 详情页「最近几个公开版本」响应 */
+export interface CatalogReleasesResponse {
+  appKey: string;
+  name: string;
+  releases: CatalogReleaseSummary[];
+}
+
 /** 版本检查入参 */
 export interface CheckQuery {
   appKey: string;

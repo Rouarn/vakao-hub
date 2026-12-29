@@ -69,6 +69,30 @@ const releases = [
     updateLog: null,
     publishedAt: 1700000000,
   },
+  {
+    id: 12,
+    appId: 1,
+    versionName: '1.6.0',
+    versionCode: 6,
+    channel: 'stable',
+    status: 0,
+    forceUpdate: 0,
+    minVersionCode: 0,
+    updateLog: '草稿不应出现在详情页',
+    publishedAt: null,
+  },
+  {
+    id: 13,
+    appId: 1,
+    versionName: '1.4.0',
+    versionCode: 4,
+    channel: 'stable',
+    status: 3,
+    forceUpdate: 0,
+    minVersionCode: 0,
+    updateLog: '已下架的历史版本',
+    publishedAt: 1700000000,
+  },
 ];
 
 const artifacts = [
@@ -138,8 +162,11 @@ const req = { headers: { host: 'hub.example' }, protocol: 'http' };
 
 function matches(row, where) {
   return Object.entries(where ?? {}).every(([key, value]) => {
-    // In(...) 是 FindOperator，测试仓库忽略它（数据已按应用/版本预置）。
-    if (value && typeof value === 'object') return true;
+    if (value && typeof value === 'object') {
+      // In([...]) 是 FindOperator，按集合匹配；其他操作符在测试里不做过滤。
+      if (Array.isArray(value.value)) return value.value.includes(row[key]);
+      return true;
+    }
     return row[key] === value;
   });
 }
@@ -147,10 +174,16 @@ function matches(row, where) {
 function buildService() {
   const calls = { apps: 0, releases: 0, artifacts: 0 };
   const repo = (rows, key) => ({
-    find: async ({ where } = {}) => {
+    find: async ({ where, order, take } = {}) => {
       calls[key] += 1;
-      return rows.filter((row) => matches(row, where));
+      let result = rows.filter((row) => matches(row, where));
+      if (order && order.versionCode === 'DESC') {
+        result = result.slice().sort((left, right) => right.versionCode - left.versionCode);
+      }
+      if (take) result = result.slice(0, take);
+      return result;
     },
+    findOne: async ({ where } = {}) => rows.find((row) => matches(row, where)) ?? null,
   });
   return {
     calls,

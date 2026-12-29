@@ -10,10 +10,10 @@
     linux: 'Linux',
   };
   var TABS = [
+    ['all', '全部'],
     ['darwin', 'macOS'],
     ['win32', 'Windows'],
     ['android', 'Android'],
-    ['all', '全部'],
   ];
   var STORE_PLATFORM = 'vakao_hub_platform';
   var STORE_FILTER = 'vakao_hub_filter';
@@ -61,11 +61,7 @@
   var initialPlatform = LABELS[savedPlatform] ? savedPlatform : detectPlatform();
   var selectableFilter =
     savedFilter === 'all' || savedFilter === 'darwin' || savedFilter === 'win32' || savedFilter === 'android';
-  var initialFilter = selectableFilter
-    ? savedFilter
-    : PLATFORMS.indexOf(initialPlatform) >= 0
-      ? initialPlatform
-      : 'all';
+  var initialFilter = selectableFilter ? savedFilter : 'all';
 
   var state = {
     platform: initialPlatform,
@@ -83,6 +79,7 @@
   var kicker = document.getElementById('kicker');
   var specOs = document.getElementById('spec-os');
   var featBox = document.getElementById('launch-feat');
+  var listCount = document.getElementById('list-count');
   var apiLabel = document.getElementById('api-label');
 
   function esc(value) {
@@ -241,18 +238,20 @@
     tabsBox.innerHTML = TABS.map(function (tab) {
       var key = tab[0];
       return (
-        '<button class="tab" role="tab" data-p="' +
+        '<button class="book-tab" role="tab" data-p="' +
         key +
         '" aria-selected="' +
         String(state.filter === key) +
         '">' +
+        '<span>' +
         esc(tab[1]) +
+        '</span>' +
         (loaded ? '<b>' + counts[key] + '</b>' : '') +
         '</button>'
       );
     }).join('');
 
-    Array.prototype.forEach.call(tabsBox.querySelectorAll('.tab'), function (el) {
+    Array.prototype.forEach.call(tabsBox.querySelectorAll('.book-tab'), function (el) {
       el.addEventListener('click', function () {
         var key = el.dataset.p;
         state.filter = key;
@@ -267,42 +266,26 @@
     });
   }
 
-  function downloadLinks(app) {
-    var platform = state.platform;
-    var arts = app.artifacts[platform] || [];
-    if (!arts.length) {
-      return '<span class="dl" aria-disabled="true">暂无 ' + esc(LABELS[platform]) + ' 版</span>';
-    }
-    var prefix = state.filter === 'all' ? LABELS[platform] + ' ' : '';
-    return arts
-      .map(function (artifact) {
-        var arch = arts.length > 1 ? artifact.arch + ' ' : '';
-        return (
-          '<a class="dl" href="' +
-          esc(artifact.downloadUrl) +
-          '" rel="noreferrer" data-app="' +
-          esc(app.appKey) +
-          '" data-artifact="' +
-          artifact.id +
-          '">↓ ' +
-          esc(prefix + '.' + artifact.format) +
-          ' ' +
-          esc(arch) +
-          '<b>' +
-          formatBytes(artifact.size) +
-          '</b></a>'
-        );
+  function platformLabels(app) {
+    return ['darwin', 'win32', 'android', 'linux']
+      .filter(function (platform) {
+        return (app.artifacts[platform] || []).length > 0;
       })
-      .join('');
+      .map(function (platform) {
+        return LABELS[platform];
+      })
+      .join(' · ');
   }
 
-  function renderGrid() {
+  function renderList() {
     if (state.loading) {
       grid.innerHTML = '<div class="empty">正在读取软件目录…</div>';
+      if (listCount) listCount.textContent = '正在读取目录…';
       return;
     }
     if (state.error) {
       grid.innerHTML = '<div class="empty">' + esc(state.error) + '</div>';
+      if (listCount) listCount.textContent = '目录暂不可用';
       return;
     }
 
@@ -313,32 +296,48 @@
             return (app.artifacts[state.filter] || []).length > 0;
           });
 
+    if (listCount) {
+      listCount.textContent = visible.length + ' 个应用' + (state.filter === 'all' ? '' : ' · ' + LABELS[state.filter]);
+    }
+
     if (!visible.length) {
       grid.innerHTML = '<div class="empty">该平台暂无发布版本。</div>';
       return;
     }
 
     grid.innerHTML = visible
-      .map(function (app) {
+      .map(function (app, index) {
         var version = versionFor(app);
-        var meta = esc(app.description || '暂无描述');
-        if (version) meta += ' · v' + esc(version);
-        if (app.homepage) {
-          meta +=
-            ' · <a class="home" href="' + esc(app.homepage) + '" target="_blank" rel="noreferrer">主页<i>↗</i></a>';
-        }
+        var platforms = platformLabels(app);
+        var no = String(index + 1);
+        var href = '/app/' + encodeURIComponent(app.appKey);
         return (
-          '<div class="item">' +
+          '<a class="plate" href="' +
+          href +
+          '" data-key="' +
+          esc(app.appKey) +
+          '">' +
+          '<span class="plate-no">' +
+          (no.length < 2 ? '0' + no : no) +
+          '</span>' +
+          '<span class="plate-ico">' +
           iconFor(app) +
-          '<div><h3>' +
+          '</span>' +
+          '<span class="plate-main">' +
+          '<span class="plate-name">' +
           esc(app.name) +
           (app.appKey === 'vakaohub' ? '<em>启动器</em>' : '') +
-          '</h3><p>' +
-          meta +
-          '</p></div>' +
-          '<div class="dls">' +
-          downloadLinks(app) +
-          '</div></div>'
+          '</span>' +
+          '<span class="plate-tag">' +
+          esc(app.tagline || app.description || '暂无简介') +
+          '</span>' +
+          '</span>' +
+          '<span class="plate-foot">' +
+          (platforms ? '<span>' + esc(platforms) + '</span>' : '') +
+          (version ? '<span class="plate-ver">v' + esc(version) + '</span>' : '') +
+          '<span class="plate-go">查看详情 <i aria-hidden="true">→</i></span>' +
+          '</span>' +
+          '</a>'
         );
       })
       .join('');
@@ -346,7 +345,7 @@
 
   function renderHero() {
     if (state.loading) {
-      kicker.textContent = 'VaKao Hub · SOFTWARE SUITE';
+      kicker.textContent = 'VAKAO SOFTWARE CATALOGUE';
       specOs.textContent = '正在读取目录';
       heroCta.innerHTML = '<span class="btn" aria-disabled="true">读取目录中…</span>';
       navCta.innerHTML = '<span class="mini" aria-disabled="true">读取中…</span>';
@@ -354,17 +353,18 @@
     }
 
     if (state.error) {
-      kicker.textContent = 'VaKao Hub · SOFTWARE SUITE';
+      kicker.textContent = 'VAKAO SOFTWARE CATALOGUE';
       specOs.textContent = '版本信息暂不可用';
       heroCta.innerHTML = '<span class="btn" aria-disabled="true">目录暂不可用</span>';
       navCta.innerHTML = '<span class="mini" aria-disabled="true">下载启动器</span>';
       return;
     }
 
+    kicker.textContent = 'VAKAO SOFTWARE CATALOGUE · ' + state.apps.length + ' APPS';
+
     var launcher = findApp('vakaohub');
     var platform = state.platform;
     if (!launcher) {
-      kicker.textContent = 'VaKao Hub · SOFTWARE SUITE';
       specOs.textContent = '版本信息暂不可用';
       heroCta.innerHTML = '<span class="btn" aria-disabled="true">暂无可用版本</span>';
       navCta.innerHTML = '<span class="mini" aria-disabled="true">下载启动器</span>';
@@ -374,11 +374,9 @@
     var arts = launcher.artifacts[platform] || [];
     var artifact = arts[0];
     var release = launcher.releases[platform];
-    var desktopRelease = launcher.releases.darwin || launcher.releases.win32 || null;
 
     if (artifact && release) {
-      kicker.textContent = osText(platform, artifact.minOs) + ' · v' + release.versionName;
-      specOs.textContent = archLabel(platform, artifact.arch) + ' · ' + artifact.format.toUpperCase();
+      specOs.textContent = osText(platform, artifact.minOs) + ' · ' + archLabel(platform, artifact.arch);
       heroCta.innerHTML =
         '<a class="btn btn-gold" href="' +
         esc(artifact.downloadUrl) +
@@ -386,7 +384,7 @@
         esc(launcher.appKey) +
         '" data-artifact="' +
         artifact.id +
-        '">下载 for ' +
+        '">下载启动器 · ' +
         esc(LABELS[platform]) +
         ' <span class="m">' +
         formatBytes(artifact.size) +
@@ -403,16 +401,16 @@
     }
 
     /* Android / Linux 没有启动器产物：置灰，不放假链接 */
+    var desktopRelease = launcher.releases.darwin || launcher.releases.win32 || null;
     var desktopVersion = desktopRelease ? ' · v' + desktopRelease.versionName : '';
-    kicker.textContent = 'macOS / Windows' + desktopVersion;
-    specOs.textContent = '仅桌面端 · 无 ' + LABELS[platform] + ' 包';
+    specOs.textContent = '仅桌面端' + desktopVersion + ' · 无 ' + LABELS[platform] + ' 包';
     heroCta.innerHTML = '<span class="btn" aria-disabled="true">启动器暂无 ' + esc(LABELS[platform]) + ' 版</span>';
     navCta.innerHTML = '<span class="mini" aria-disabled="true">暂无 ' + esc(LABELS[platform]) + ' 版</span>';
   }
 
   function render() {
     renderTabs();
-    renderGrid();
+    renderList();
     renderHero();
   }
 
@@ -458,6 +456,7 @@
             appKey: app.appKey,
             name: app.name,
             description: app.description,
+            tagline: app.tagline || '',
             iconUrl: app.iconUrl,
             homepage: app.homepage,
             artifacts: {},

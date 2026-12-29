@@ -9,6 +9,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { env } from './config/env.js';
+import { mountAppPage } from './routes/app-page.js';
 import { ensureStorage } from './utils/paths.js';
 
 async function bootstrap(): Promise<void> {
@@ -56,6 +57,9 @@ async function bootstrap(): Promise<void> {
     maxAge: '1h',
     setHeaders: noCacheHtml,
   });
+
+  // 应用详情页：/app/<appKey> 交给静态页读取路径，站内所有请求本来就反代到本进程
+  mountAppPage(app, env.webDir);
 
   // 生产环境默认关闭 Swagger，避免暴露内部接口结构
   if (!env.isProduction) {

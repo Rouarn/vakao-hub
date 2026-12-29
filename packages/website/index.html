@@ -1,42 +1,53 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VaKao Hub · 软件中心</title>
+    <title>软件目录 · VaKao Hub</title>
     <meta
       name="description"
-      content="VaKao Hub：桌面启动器与软件目录。发现、安装、校验、更新，九款自用应用放在同一个窗口里。"
+      content="VaKao Hub 软件目录：十款自用工具的编号样本册。点开任意应用，查看截图、支持平台、最新版本与更新说明。"
     />
-    <link rel="icon" href="./favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="stylesheet" href="./styles.css?v=20261121b" />
+    <link rel="canonical" href="https://dist.woyuxiaji.cn/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VaKao Hub" />
+    <meta property="og:title" content="软件目录 · VaKao Hub" />
+    <meta
+      property="og:description"
+      content="VaKao Hub 软件目录：十款自用工具的编号样本册。点开任意应用，查看截图、支持平台、最新版本与更新说明。"
+    />
+    <meta property="og:url" content="https://dist.woyuxiaji.cn/" />
+    <meta property="og:image" content="https://dist.woyuxiaji.cn/assets/img/screens/launcher.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/img/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="preload" href="/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/css/styles.css?v=20261229d" />
     <script>
-      /* 首次绘制前定主题：手动选过优先，否则跟随系统 */
+      /* 样本册默认纸面；手动选过主题则沿用 */
       (function () {
         try {
           var saved = localStorage.getItem('vakao_hub_theme');
-          var sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-          document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : sys;
+          document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
         } catch (e) {
-          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.dataset.theme = 'light';
         }
       })();
     </script>
   </head>
-  <body>
+  <body class="catalog-page">
     <div class="site">
       <header class="nav">
         <a class="brand" href="#top">
-          <img src="./assets/star.png?v=20261121b" alt="" />
+          <img src="/assets/img/star.png?v=20261229d" alt="" />
           <b>VaKao Hub</b>
           <i>SOFTWARE SUITE</i>
         </a>
         <nav>
           <a href="#library">软件目录</a>
           <a href="https://github.com/Rouarn/vakao-hub" target="_blank" rel="noreferrer">源码</a>
-          <button class="theme-btn" type="button" id="theme-btn" aria-label="切换到亮色" title="切换深浅色">
+          <button class="theme-btn" type="button" id="theme-btn" aria-label="切换到暗色" title="切换深浅色">
             <svg
               class="sun"
               viewBox="0 0 24 24"
@@ -72,37 +83,29 @@
       </header>
 
       <main id="top">
-        <section class="hero">
-          <div>
-            <p class="kicker" id="kicker">macOS 12+ · v1.1.0</p>
-            <h1>把 VaKao 的软件，<br />放在一个地方。</h1>
-            <p class="lede">桌面启动器：发现、安装、校验、更新。九款自用应用放在同一个窗口里，版本和状态一目了然。</p>
-            <div class="cta" id="hero-cta"></div>
-            <ul class="specs">
-              <li id="spec-os">Apple Silicon · ZIP</li>
-              <li>安装前后 SHA-256 校验</li>
-              <li>前台无账号、无追踪</li>
-            </ul>
+        <section class="book-head">
+          <div class="book-title">
+            <p class="kicker" id="kicker">VAKAO SOFTWARE CATALOGUE</p>
+            <h1>
+              软件目录
+              <span class="seal" aria-hidden="true">样本<br />2026</span>
+            </h1>
+            <p class="book-lede">十款自用工具，按应用逐一编号。点开任意一页，查看截图、支持平台与最近两个版本。</p>
           </div>
-          <div class="shot">
-            <img
-              src="./assets/screens/launcher.png?v=20261121b"
-              width="2400"
-              height="1600"
-              alt="VaKao Hub 启动器界面"
-            />
-          </div>
+          <aside class="book-index" aria-label="目录索引">
+            <p class="book-index-title">索引 / INDEX</p>
+            <div class="book-tabs" id="tabs" role="tablist" aria-label="按平台筛选"></div>
+            <p class="book-index-note" id="list-count">正在读取目录…</p>
+            <div class="book-launcher">
+              <p class="book-index-title">启动器 / LAUNCHER</p>
+              <div id="hero-cta"></div>
+              <p class="book-launcher-meta" id="spec-os"></p>
+            </div>
+          </aside>
         </section>
 
-        <section class="library" id="library">
-          <div class="lib-head">
-            <div>
-              <h2>软件目录</h2>
-              <p>按平台筛选，下载后也能交给启动器统一更新。</p>
-            </div>
-            <div class="tabs" id="tabs" role="tablist" aria-label="按平台筛选"></div>
-          </div>
-          <div class="grid" id="grid"></div>
+        <section class="plates" id="library">
+          <div class="plate-grid" id="grid" aria-live="polite"></div>
         </section>
 
         <section class="launch" id="launch">
@@ -113,12 +116,20 @@
             </p>
             <div class="launch-feat" id="launch-feat"></div>
           </div>
-          <figure class="launch-shot">
+          <figure class="launch-duo">
             <img
-              src="./assets/screens/launcher-card.png?v=20261121b"
+              class="shot-main"
+              src="/assets/img/screens/launcher.png?v=20261229d"
+              width="2400"
+              height="1600"
+              alt="VaKao Hub 启动器界面"
+            />
+            <img
+              class="shot-inset"
+              src="/assets/img/screens/launcher-card.png?v=20261229d"
               width="812"
               height="705"
-              alt="VaKao Hub 启动器中的应用列表 · 已安装卡片"
+              alt="VaKao Hub 启动器中的已安装应用卡片"
             />
           </figure>
         </section>
@@ -137,6 +148,6 @@
       </footer>
     </div>
 
-    <script src="./app.js?v=20261121b"></script>
+    <script src="/assets/js/app.js?v=20261229d"></script>
   </body>
 </html>
